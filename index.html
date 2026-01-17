@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Epic Case Opening</title>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #0f0f0f, #1a1a1a);
+    font-family: 'Arial', sans-serif;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+.wheel-wrapper {
+    position: relative;
+    width: 900px;
+    margin-top: 50px;
+    padding-top: 50px;
+    overflow: visible;
+}
+
+.case-container {
+    position: relative;
+    width: 900px;
+    height: 180px;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    border-radius: 20px;
+    border: 2px solid #333;
+    background: linear-gradient(90deg, #222 0%, #111 100%);
+    box-shadow: 0 0 30px rgba(255,0,0,0.3);
+}
+
+.pointer {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 180px;
+    background: #ff0000;
+    box-shadow: 0 0 15px red, 0 0 30px rgba(255,0,0,0.5);
+    z-index: 100;
+    pointer-events: none;
+}
+
+.wheel {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    transition: transform 5s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.item {
+    flex: 0 0 160px;
+    height: 160px;
+    margin: 0 5px;
+    background: linear-gradient(145deg, #333, #111);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    font-weight: bold;
+    border-radius: 15px;
+    border: 2px solid #444;
+    box-shadow: 0 0 15px rgba(255,255,255,0.1);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+.item:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 30px #ff0000;
+}
+
+button {
+    margin-top: 40px;
+    padding: 15px 40px;
+    font-size: 22px;
+    font-weight: bold;
+    background: linear-gradient(45deg, #ff0000, #ff5555);
+    color: #fff;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(255,0,0,0.5);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(255,0,0,0.7);
+}
+
+.result {
+    margin-top: 30px;
+    font-size: 28px;
+    font-weight: bold;
+    text-shadow: 0 0 10px red;
+}
+</style>
+</head>
+<body>
+
+<div class="wheel-wrapper">
+    <div class="pointer"></div>
+    <div class="case-container">
+        <div class="wheel" id="wheel"></div>
+    </div>
+</div>
+
+<button onclick="spin()">Открыть кейс</button>
+<div class="result" id="result"></div>
+
+<script>
+const items = [
+  "Камень","Глубинный сланец","Булыжник","Земля","Трава","Подзол","Мицелий","Гравий",
+  "Песок","Глина","Дуб","Берёза","Ель","Алмаз","Золотой меч"
+];
+
+const wheel = document.getElementById("wheel");
+const result = document.getElementById("result");
+const itemWidth = 160;
+const itemMargin = 5; // margin каждого элемента
+const itemTotalWidth = itemWidth + itemMargin * 2; // общая ширина элемента с отступами
+const pointerPosition = 450; // центр контейнера 900/2 (строго по центру)
+
+// Функция для получения точной позиции центра элемента
+function getItemCenterPosition(index) {
+    // Первый элемент начинается с itemMargin (5px), затем каждый следующий + itemTotalWidth
+    // Центр элемента = начальная позиция + ширина / 2
+    return itemMargin + index * itemTotalWidth + itemWidth / 2;
+}
+
+let spinning = false;
+
+// создаём ленту
+let allItems = [];
+for (let i = 0; i < 50; i++) {
+    const selectedItem = items[Math.floor(Math.random() * items.length)];
+    allItems.push(selectedItem);
+
+    const div = document.createElement("div");
+    div.className = "item";
+    div.textContent = selectedItem;
+    wheel.appendChild(div);
+}
+
+function spin() {
+    if (spinning) return;
+    spinning = true;
+    result.textContent = "";
+
+    // убираем подсветку со всех элементов
+    Array.from(wheel.children).forEach(child => {
+        child.style.boxShadow = "0 0 15px rgba(255,255,255,0.1)";
+    });
+
+    // сброс позиции
+    wheel.style.transition = "none";
+    wheel.style.transform = "translateX(0px)";
+    wheel.offsetHeight; // reflow
+
+    // выбираем случайный элемент (может быть любой, не обязательно из середины)
+    const targetIndex = Math.floor(Math.random() * allItems.length);
+
+    // случайная позиция остановки - элемент может остановиться в любом месте под палкой
+    // добавляем случайное смещение от центра элемента (до половины ширины элемента в каждую сторону)
+    const randomOffset = (Math.random() - 0.5) * itemWidth; // от -80 до +80px
+    
+    // позиция центра выбранного элемента
+    const targetItemCenter = getItemCenterPosition(targetIndex);
+    
+    // финальная позиция: центрируем элемент под палкой + случайное смещение
+    const finalPosition = pointerPosition - targetItemCenter - randomOffset;
+
+    // случайная скорость анимации (от 4 до 8 секунд)
+    const randomDuration = 4 + Math.random() * 4; // от 4 до 8 секунд
+    
+    // случайная кривая анимации для разнообразия
+    const easingFunctions = [
+        'cubic-bezier(0.25, 1, 0.5, 1)',
+        'cubic-bezier(0.33, 1, 0.68, 1)',
+        'cubic-bezier(0.2, 0, 0.2, 1)',
+        'cubic-bezier(0.4, 0, 0.2, 1)',
+        'cubic-bezier(0.68, -0.55, 0.265, 1.55)'
+    ];
+    const randomEasing = easingFunctions[Math.floor(Math.random() * easingFunctions.length)];
+
+    // анимация с случайной скоростью
+    wheel.style.transition = `transform ${randomDuration.toFixed(2)}s ${randomEasing}`;
+    wheel.style.transform = `translateX(${finalPosition}px)`;
+
+    // результат - определяем элемент под палкой после остановки
+    setTimeout(() => {
+        // находим элемент, который фактически находится под палкой (под центром контейнера)
+        const containerRect = document.querySelector('.case-container').getBoundingClientRect();
+        const containerCenter = containerRect.left + containerRect.width / 2;
+        
+        let closestIndex = 0;
+        let minDistance = Infinity;
+        
+        // проверяем все элементы и находим тот, чей центр ближе всего к центру контейнера (палке)
+        Array.from(wheel.children).forEach((child, index) => {
+            const childRect = child.getBoundingClientRect();
+            const childCenter = childRect.left + childRect.width / 2;
+            const distance = Math.abs(childCenter - containerCenter);
+            
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestIndex = index;
+            }
+        });
+        
+        const actualItem = allItems[closestIndex];
+        result.textContent = "Выпало: " + actualItem;
+        spinning = false;
+
+        // эффект свечения на элементе под палкой
+        const centerDiv = wheel.children[closestIndex];
+        if (centerDiv) {
+            centerDiv.style.boxShadow = "0 0 40px gold, 0 0 20px yellow";
+            setTimeout(() => { centerDiv.style.boxShadow = "0 0 15px rgba(255,255,255,0.1)"; }, 2000);
+        }
+    }, randomDuration * 1000);
+}
+
+</script>
+
+</body>
+</html>
